@@ -20,9 +20,20 @@ struct Student {
     int  birthYear;
     bool deleted;
     float gpa;
-    char status;          // 'A' активен, 'X' исключен
+    char status;           
     int  marks[MAX_MARKS];
 };
+ 
+//  Структура узла бинарного дерева (BST) 
+struct TreeNode {
+    char key[100];         
+    int  recordIndex;      
+    TreeNode* left;        
+    TreeNode* right;       
+    int height;            
+};
+
+TreeNode* bstRoot = nullptr;   
 
 Student students[MAX_STUDENTS];
 int studentsCount = 0;
@@ -43,7 +54,7 @@ void editStudent();
 void displayAllStudents();
 
 bool isStudentExists();
-bool isIdUnique(int id);  // *** проверка ID ***
+bool isIdUnique(int id);
 
 void createIndexeByName();
 void createIndexeByGPA();
@@ -66,8 +77,8 @@ void searchStudentByNameRecursive();
 // Вспомогательные
 static string trimStr(const char* s);
 bool  isDigits(const string& t);
-int   readInt(const char* message);      // просто читаем целое
-int   readIntInRange(const char* msg, int minVal, int maxVal); // с диапазоном
+int   readInt(const char* message);
+int   readIntInRange(const char* msg, int minVal, int maxVal);
 void  printStudent(const Student& s, int index);
 
 // Для поиска
@@ -75,31 +86,76 @@ int compareByName(int idx, const char* surname, const char* name);
 void sortIndexByNameInternal();
 int  binarySearchNameRecursive(int left, int right, const char* surname, const char* name);
  
+// Прототипы функций бинарного дерева (BST) 
+void makeKey(char* key, const char* surname, const char* name);
+
+// Построение индекса - бинарного дерева
+TreeNode* createNode(const char* key, int index);
+int getHeight(TreeNode* node);
+int getBalance(TreeNode* node);
+TreeNode* rotateRight(TreeNode* y);
+TreeNode* rotateLeft(TreeNode* x);
+TreeNode* insertNode(TreeNode* node, const char* key, int index);
+void buildBSTIndex();
+
+// Вывод по возрастанию и убыванию
+void inorderAsc(TreeNode* node);
+void inorderDesc(TreeNode* node);
+void displaySortedAscBST();
+void displaySortedDescBST();
+
+// Поиск по индексу (рекурсивный и итерационный)
+TreeNode* searchBSTRecursive(TreeNode* node, const char* key);
+TreeNode* searchBSTIterative(TreeNode* root, const char* key);
+void searchByNameBSTRecursive();
+void searchByNameBSTIterative();
+
+// Удаление записи с изменением индекса
+TreeNode* findMin(TreeNode* node);
+TreeNode* deleteNodeBST(TreeNode* node, const char* key);
+void deleteStudentWithBST();
+
+// Редактирование с перестройкой индекса
+void editStudentWithBST();
+
+// Освобождение памяти
+void freeTree(TreeNode* node);
+
 
 int main() {
     setlocale(LC_ALL, "Russian");
     inputFromConsole();
     return 0;
 }
- 
+
 
 void inputFromConsole() {
     int choice;
     do {
-        cout << "\n===== МЕНЮ =====\n";
-        cout << "1. Ввод записей с клавиатуры\n";
-        cout << "2. Показать записи в порядке ввода\n";
-        cout << "3. Записать в файл (перезаписать)\n";
-        cout << "4. Прочитать из файла\n";
-        cout << "5. Построить индексы\n";
-        cout << "6. Сортировать по ФИО \n";
-        cout << "7. Сортировать по рейтингу  \n";
-        cout << "8. Сортировать по возрасту  \n";
-        cout << "9. Поиск по ФИО (итерационный)\n";
-        cout << "10. Поиск по ФИО (рекурсивный)\n";
+        cout << "\n=============== МЕНЮ ===============\n";
+        cout << "--- Задание 1 (массивы-индексы) ---\n";
+        cout << "1.  Ввод студента с клавиатуры\n";
+        cout << "2.  Показать данные в порядке ввода\n";
+        cout << "3.  Сохранить в файл\n";
+        cout << "4.  Загрузить из файла\n";
+        cout << "5.  Построить индексы-массивы\n";
+        cout << "6.  Сортировка по ФИО (массив)\n";
+        cout << "7.  Сортировка по GPA (массив)\n";
+        cout << "8.  Сортировка по возрасту (массив)\n";
+        cout << "9.  Поиск по ФИО итерационный (массив)\n";
+        cout << "10. Поиск по ФИО рекурсивный (массив)\n";
         cout << "11. Редактирование\n";
         cout << "12. Удалить запись\n";
-        cout << "0. Выход\n";
+        cout << "--- Задание 2 (бинарное дерево) ---\n";
+        cout << "13. Построить индекс BST (п.5)\n";
+        cout << "14. Вывод по ВОЗРАСТАНИЮ - BST (п.6)\n";
+        cout << "15. Вывод по УБЫВАНИЮ - BST (п.6)\n";
+        cout << "16. Поиск рекурсивный - BST (п.7)\n";
+        cout << "17. Поиск итерационный - BST (п.7)\n";
+        cout << "18. Удаление с BST (п.8)\n";
+        cout << "19. Редактирование с BST (п.9)\n";
+        cout << "0.  Выход\n";
+        cout << "====================================\n";
         cout << "Ваш выбор: ";
         choice = readInt("");
 
@@ -117,8 +173,8 @@ void inputFromConsole() {
             break;
         case 4:
             if (isStudentExists()) {
-                cout << "В памяти уже есть студенты. "
-                    "Перезапустите программу или не загружайте поверх.\n";
+                cout << "В массиве уже есть студенты. "
+                    "Рекомендуется загружать при пустом массиве.\n";
                 break;
             }
             loadFromFile();
@@ -129,7 +185,7 @@ void inputFromConsole() {
             createIndexeByAge();
             createIndexeByEnterToArray();
             createIndexeByGPA();
-            cout << "Индексы построены.\n";
+            cout << "Индексы-массивы построены.\n";
             break;
         case 6:
             if (!isStudentExists()) break;
@@ -159,7 +215,37 @@ void inputFromConsole() {
             if (!isStudentExists()) break;
             deleteStudent();
             break;
+        // ЗАДАНИЕ 2: Бинарное дерево (пункты 13-19)
+        case 13:
+            if (!isStudentExists()) break;
+            buildBSTIndex();
+            break;
+        case 14:
+            if (!isStudentExists()) break;
+            displaySortedAscBST();
+            break;
+        case 15:
+            if (!isStudentExists()) break;
+            displaySortedDescBST();
+            break;
+        case 16:
+            if (!isStudentExists()) break;
+            searchByNameBSTRecursive();
+            break;
+        case 17:
+            if (!isStudentExists()) break;
+            searchByNameBSTIterative();
+            break;
+        case 18:
+            if (!isStudentExists()) break;
+            deleteStudentWithBST();
+            break;
+        case 19:
+            if (!isStudentExists()) break;
+            editStudentWithBST();
+            break;
         case 0:
+            freeTree(bstRoot);
             cout << "Выход...\n";
             break;
         default:
@@ -167,7 +253,7 @@ void inputFromConsole() {
         }
     } while (choice != 0);
 }
- 
+
 static string trimStr(const char* s) {
     string str(s ? s : "");
     size_t start = 0;
@@ -178,7 +264,7 @@ static string trimStr(const char* s) {
 }
 
 bool isDigits(const string& t) {
-    string warning = "Ошибка ввода: Введите цифры (без букв, точек и т.п.).\n";
+    string warning = "Ошибка ввода: введите число (без букв, знаков и т.д.).\n";
 
     if (t.empty()) {
         cout << warning;
@@ -194,11 +280,11 @@ bool isDigits(const string& t) {
     return true;
 }
 
-// просто читаем любое целое (без проверки диапазона)
+// Чтение целого числа
 int readInt(const char* message) {
     char buf[100];
     while (true) {
-        cout << message;
+        if (strlen(message) > 0) cout << message;
         cin.getline(buf, 100);
         string t = trimStr(buf);
 
@@ -214,7 +300,7 @@ int readInt(const char* message) {
     }
 }
 
-// читаем целое и проверяем диапазон
+// Чтение числа в заданном диапазоне
 int readIntInRange(const char* msg, int minVal, int maxVal) {
     while (true) {
         int v = readInt(msg);
@@ -225,17 +311,17 @@ int readIntInRange(const char* msg, int minVal, int maxVal) {
         return v;
     }
 }
- 
+
 
 bool isStudentExists() {
     if (studentsCount == 0) {
-        cout << "Нет ни одного студента. Сначала введите данные.\n";
+        cout << "Нет ни одного студента. Сначала добавьте данные.\n";
         return false;
     }
     return true;
 }
 
-// проверка уникальности ID
+// Проверка уникальности ID
 bool isIdUnique(int id) {
     for (int i = 0; i < studentsCount; ++i) {
         if (!students[i].deleted && students[i].id == id) {
@@ -247,20 +333,20 @@ bool isIdUnique(int id) {
 
 void printStudent(const Student& s, int index) {
     cout << "-------------------------\n";
-    cout << "Запись #" << index << "\n";
+    cout << "Индекс #" << index << "\n";
     cout << "ID: " << s.id << "\n";
     cout << "Фамилия: " << s.surname << "\n";
     cout << "Имя: " << s.name << "\n";
     cout << "Группа: " << s.group << "\n";
     cout << "Год рождения: " << s.birthYear << "\n";
-    cout << "Статус: " << (s.status == 'X' ? "Исключен" : "Активен") << "\n";
+    cout << "Статус: " << (s.status == 'X' ? "Удалён" : "Активен") << "\n";
     cout << "Оценки: ";
     for (int i = 0; i < MAX_MARKS; ++i) {
         cout << s.marks[i] << " ";
     }
     cout << "\nСредний балл (GPA): " << s.gpa << "\n";
 }
- 
+
 
 void addStudent() {
     if (studentsCount >= MAX_STUDENTS) {
@@ -281,7 +367,7 @@ void fillingDataAboutStudent() {
     // ID с проверкой уникальности
     int newId;
     while (true) {
-        newId = readInt("ID (любое целое число): ");
+        newId = readInt("ID (целое число): ");
         if (!isIdUnique(newId)) {
             cout << "Студент с таким ID уже существует. Введите другой ID.\n";
         }
@@ -303,7 +389,7 @@ void fillingDataAboutStudent() {
     // Год рождения с проверкой диапазона
     student.birthYear = readIntInRange("Год рождения (1920-2010): ", 1920, 2010);
 
-    cout << "Будет введено " << MAX_MARKS << " оценок (1-10).\n";
+    cout << "Нужно ввести " << MAX_MARKS << " оценок (1-10).\n";
     for (int i = 0; i < MAX_MARKS; i++) {
         int input_mark = readIntInRange("Оценка (1-10): ", 1, MAX_VALUE_MARK);
         student.marks[i] = input_mark;
@@ -320,8 +406,9 @@ void fillingDataAboutStudent() {
     student.status = 'A';
 
     students[studentsCount++] = student;
+    cout << "Студент добавлен.\n";
 }
- 
+
 
 void displayAllStudents() {
     cout << "\n=== Список студентов (в порядке ввода) ===\n";
@@ -340,7 +427,7 @@ void deleteStudent() {
         if (!students[i].deleted && students[i].id == id) {
             students[i].deleted = true;
             students[i].status = 'X';
-            cout << "Студент с ID " << id << " помечен как удалён.\n";
+            cout << "Студент с ID " << id << " помечен как удалённый.\n";
             found = true;
             break;
         }
@@ -369,17 +456,16 @@ void editStudent() {
 
     Student& student = students[idx];
 
-    cout << "Редактирование студента:\n";
+    cout << "Редактируемый студент:\n";
     printStudent(student, idx);
 
-    // изменение ID (по желанию)
+    // Изменение ID (по желанию)
     cout << "Изменить ID? (1 - да, 0 - нет): ";
     int changeId = readInt("");
     if (changeId == 1) {
         int newId;
         while (true) {
             newId = readInt("Новый ID: ");
-            // разрешаем оставить тот же ID
             if (newId == student.id) {
                 break;
             }
@@ -419,9 +505,9 @@ void editStudent() {
     }
     student.gpa = sum / MAX_MARKS;
 
-    cout << "Студент обновлён.\n";
+    cout << "Запись обновлена.\n";
 }
- 
+
 void createIndexeByName() {
     for (int i = 0; i < studentsCount; ++i) {
         indexByName[i] = i;
@@ -445,7 +531,7 @@ void createIndexeByEnterToArray() {
         indexByEnterToArray[i] = i;
     }
 }
- 
+
 
 void sortIndexByNameInternal() {
     createIndexeByName();
@@ -558,7 +644,7 @@ void saveToFile() {
         return;
     }
 
-    // сначала пишем количество студентов
+    // Сначала пишем количество студентов
     out << studentsCount << '\n';
 
     for (int i = 0; i < studentsCount; ++i) {
@@ -573,9 +659,9 @@ void saveToFile() {
         out << s.birthYear << '\n';
         // deleted (0/1)
         out << (s.deleted ? 1 : 0) << '\n';
-        // статус (один символ)
+        // Статус (один символ)
         out << s.status << '\n';
-        // оценки (10 штук в одну строку)
+        // Оценки (10 штук в одну строку)
         for (int j = 0; j < MAX_MARKS; ++j) {
             out << s.marks[j];
             if (j + 1 < MAX_MARKS) out << ' ';
@@ -599,7 +685,7 @@ void loadFromFile() {
 
     int countFromFile = 0;
     in >> countFromFile;
-    in.ignore(10000, '\n'); // убрать перевод строки после числа
+    in.ignore(10000, '\n');
 
     if (countFromFile < 0 || countFromFile > MAX_STUDENTS) {
         cout << "Некорректное количество записей в файле.\n";
@@ -614,7 +700,7 @@ void loadFromFile() {
 
         // ID
         in >> s.id;
-        in.ignore(10000, '\n'); // убрать \n после числа
+        in.ignore(10000, '\n');
 
         // Имя
         in.getline(s.name, 50);
@@ -633,10 +719,10 @@ void loadFromFile() {
         in >> deletedFlag;
         s.deleted = (deletedFlag != 0);
 
-        // статус (символ)
+        // Статус (символ)
         in >> s.status;
 
-        // оценки
+        // Оценки
         for (int j = 0; j < MAX_MARKS; ++j) {
             in >> s.marks[j];
         }
@@ -644,7 +730,6 @@ void loadFromFile() {
         // GPA
         in >> s.gpa;
 
-        // убрать оставшийся \n перед следующей записью
         in.ignore(10000, '\n');
 
         students[studentsCount++] = s;
@@ -655,14 +740,14 @@ void loadFromFile() {
     cout << "Загружено " << studentsCount << " записей из файла.\n";
 }
 
- 
+
 
 int compareByName(int idx, const char* surname, const char* name) {
     int c = strcmp(students[idx].surname, surname);
     if (c != 0) return c;
     return strcmp(students[idx].name, name);
 }
- 
+
 void searchStudentByNameIterative() {
     sortIndexByNameInternal();
 
@@ -704,7 +789,7 @@ void searchStudentByNameIterative() {
         printStudent(students[foundIdx], foundIdx);
     }
 }
- 
+
 int binarySearchNameRecursive(int left, int right, const char* surname, const char* name) {
     if (left > right) return -1;
 
@@ -744,4 +829,459 @@ void searchStudentByNameRecursive() {
         cout << "Студент найден (рекурсивный поиск):\n";
         printStudent(students[foundIdx], foundIdx);
     }
+}
+
+// =====================================================
+// ЗАДАНИЕ 2: РЕАЛИЗАЦИЯ ФУНКЦИЙ БИНАРНОГО ДЕРЕВА (BST)
+// =====================================================
+
+// Формирование ключа из фамилии и имени
+void makeKey(char* key, const char* surname, const char* name) {
+    strcpy_s(key, 100, surname);
+    strcat_s(key, 100, " ");
+    strcat_s(key, 100, name);
+}
+
+// Создание нового узла
+TreeNode* createNode(const char* key, int index) {
+    TreeNode* node = new TreeNode;
+    strcpy_s(node->key, 100, key);
+    node->recordIndex = index;
+    node->left = nullptr;
+    node->right = nullptr;
+    node->height = 1;
+    return node;
+}
+
+// Получение высоты узла
+int getHeight(TreeNode* node) {
+    if (node == nullptr) return 0;
+    return node->height;
+}
+
+// Вычисление баланса узла (для AVL)
+int getBalance(TreeNode* node) {
+    if (node == nullptr) return 0;
+    return getHeight(node->left) - getHeight(node->right);
+}
+
+// Правый поворот (для балансировки AVL)
+TreeNode* rotateRight(TreeNode* y) {
+    TreeNode* x = y->left;
+    TreeNode* T2 = x->right;
+
+    x->right = y;
+    y->left = T2;
+
+    y->height = max(getHeight(y->left), getHeight(y->right)) + 1;
+    x->height = max(getHeight(x->left), getHeight(x->right)) + 1;
+
+    return x;
+}
+
+// Левый поворот (для балансировки AVL)
+TreeNode* rotateLeft(TreeNode* x) {
+    TreeNode* y = x->right;
+    TreeNode* T2 = y->left;
+
+    y->left = x;
+    x->right = T2;
+
+    x->height = max(getHeight(x->left), getHeight(x->right)) + 1;
+    y->height = max(getHeight(y->left), getHeight(y->right)) + 1;
+
+    return y;
+}
+
+// Вставка узла с балансировкой AVL
+TreeNode* insertNode(TreeNode* node, const char* key, int index) {
+    if (node == nullptr) {
+        return createNode(key, index);
+    }
+
+    int cmp = strcmp(key, node->key);
+
+    if (cmp < 0) {
+        node->left = insertNode(node->left, key, index);
+    } else if (cmp > 0) {
+        node->right = insertNode(node->right, key, index);
+    } else {
+        // Дубликаты: вставляем в правое поддерево
+        node->right = insertNode(node->right, key, index);
+        return node;
+    }
+
+    node->height = 1 + max(getHeight(node->left), getHeight(node->right));
+
+    int balance = getBalance(node);
+
+    // Left Left Case
+    if (balance > 1 && strcmp(key, node->left->key) < 0) {
+        return rotateRight(node);
+    }
+
+    // Right Right Case
+    if (balance < -1 && strcmp(key, node->right->key) > 0) {
+        return rotateLeft(node);
+    }
+
+    // Left Right Case
+    if (balance > 1 && strcmp(key, node->left->key) > 0) {
+        node->left = rotateLeft(node->left);
+        return rotateRight(node);
+    }
+
+    // Right Left Case
+    if (balance < -1 && strcmp(key, node->right->key) < 0) {
+        node->right = rotateRight(node->right);
+        return rotateLeft(node);
+    }
+
+    return node;
+}
+
+// Освобождение памяти дерева
+void freeTree(TreeNode* node) {
+    if (node == nullptr) return;
+    freeTree(node->left);
+    freeTree(node->right);
+    delete node;
+}
+
+// ПУНКТ 5: Построение BST индекса
+void buildBSTIndex() {
+    freeTree(bstRoot);
+    bstRoot = nullptr;
+
+    for (int i = 0; i < studentsCount; ++i) {
+        if (!students[i].deleted) {
+            char key[100];
+            makeKey(key, students[i].surname, students[i].name);
+            bstRoot = insertNode(bstRoot, key, i);
+        }
+    }
+
+    cout << "Индекс (бинарное дерево AVL) построен.\n";
+}
+
+// Обход по возрастанию 
+void inorderAsc(TreeNode* node) {
+    if (node == nullptr) return;
+
+    inorderAsc(node->left);
+
+    int idx = node->recordIndex;
+    if (!students[idx].deleted) {
+        printStudent(students[idx], idx);
+    }
+
+    inorderAsc(node->right);
+}
+
+// Обход по убыванию
+void inorderDesc(TreeNode* node) {
+    if (node == nullptr) return;
+
+    inorderDesc(node->right);
+
+    int idx = node->recordIndex;
+    if (!students[idx].deleted) {
+        printStudent(students[idx], idx);
+    }
+
+    inorderDesc(node->left);
+}
+
+void displaySortedAscBST() {
+    if (bstRoot == nullptr) {
+        cout << "Индекс BST не построен. Сначала выберите пункт 13.\n";
+        return;
+    }
+    cout << "\n=== Список студентов ПО ВОЗРАСТАНИЮ (BST) ===\n";
+    inorderAsc(bstRoot);
+}
+
+void displaySortedDescBST() {
+    if (bstRoot == nullptr) {
+        cout << "Индекс BST не построен. Сначала выберите пункт 13.\n";
+        return;
+    }
+    cout << "\n=== Список студентов ПО УБЫВАНИЮ (BST) ===\n";
+    inorderDesc(bstRoot);
+}
+
+// Рекурсивный поиск в BST
+TreeNode* searchBSTRecursive(TreeNode* node, const char* key) {
+    if (node == nullptr) return nullptr;
+
+    int cmp = strcmp(key, node->key);
+
+    if (cmp == 0) {
+        return node;
+    } else if (cmp < 0) {
+        return searchBSTRecursive(node->left, key);
+    } else {
+        return searchBSTRecursive(node->right, key);
+    }
+}
+
+// Итерационный поиск в BST
+TreeNode* searchBSTIterative(TreeNode* root, const char* key) {
+    TreeNode* current = root;
+
+    while (current != nullptr) {
+        int cmp = strcmp(key, current->key);
+
+        if (cmp == 0) {
+            return current;
+        } else if (cmp < 0) {
+            current = current->left;
+        } else {
+            current = current->right;
+        }
+    }
+
+    return nullptr;
+}
+
+void searchByNameBSTRecursive() {
+    if (bstRoot == nullptr) {
+        cout << "Индекс BST не построен. Сначала выберите пункт 13.\n";
+        return;
+    }
+
+    char surname[50], name[50];
+    cout << "Введите фамилию для поиска: ";
+    cin.getline(surname, 50);
+    cout << "Введите имя для поиска: ";
+    cin.getline(name, 50);
+
+    char key[100];
+    makeKey(key, surname, name);
+
+    TreeNode* result = searchBSTRecursive(bstRoot, key);
+
+    if (result == nullptr) {
+        cout << "Студент не найден.\n";
+    } else {
+        cout << "Студент найден (рекурсивный BST):\n";
+        printStudent(students[result->recordIndex], result->recordIndex);
+    }
+}
+
+void searchByNameBSTIterative() {
+    if (bstRoot == nullptr) {
+        cout << "Индекс BST не построен. Сначала выберите пункт 13.\n";
+        return;
+    }
+
+    char surname[50], name[50];
+    cout << "Введите фамилию для поиска: ";
+    cin.getline(surname, 50);
+    cout << "Введите имя для поиска: ";
+    cin.getline(name, 50);
+
+    char key[100];
+    makeKey(key, surname, name);
+
+    TreeNode* result = searchBSTIterative(bstRoot, key);
+
+    if (result == nullptr) {
+        cout << "Студент не найден.\n";
+    } else {
+        cout << "Студент найден (итерационный BST):\n";
+        printStudent(students[result->recordIndex], result->recordIndex);
+    }
+}
+
+// Найти минимальный узел
+TreeNode* findMin(TreeNode* node) {
+    TreeNode* current = node;
+    while (current->left != nullptr) {
+        current = current->left;
+    }
+    return current;
+}
+
+// Удаление узла из AVL-дерева
+TreeNode* deleteNodeBST(TreeNode* node, const char* key) {
+    if (node == nullptr) return nullptr;
+
+    int cmp = strcmp(key, node->key);
+
+    if (cmp < 0) {
+        node->left = deleteNodeBST(node->left, key);
+    } else if (cmp > 0) {
+        node->right = deleteNodeBST(node->right, key);
+    } else {
+        // Узел найден
+        if (node->left == nullptr) {
+            TreeNode* temp = node->right;
+            delete node;
+            return temp;
+        } else if (node->right == nullptr) {
+            TreeNode* temp = node->left;
+            delete node;
+            return temp;
+        }
+
+        TreeNode* temp = findMin(node->right);
+        strcpy_s(node->key, 100, temp->key);
+        node->recordIndex = temp->recordIndex;
+        node->right = deleteNodeBST(node->right, temp->key);
+    }
+
+    if (node == nullptr) return nullptr;
+
+    node->height = 1 + max(getHeight(node->left), getHeight(node->right));
+
+    int balance = getBalance(node);
+
+    if (balance > 1 && getBalance(node->left) >= 0)
+        return rotateRight(node);
+
+    if (balance > 1 && getBalance(node->left) < 0) {
+        node->left = rotateLeft(node->left);
+        return rotateRight(node);
+    }
+
+    if (balance < -1 && getBalance(node->right) <= 0)
+        return rotateLeft(node);
+
+    if (balance < -1 && getBalance(node->right) > 0) {
+        node->right = rotateRight(node->right);
+        return rotateLeft(node);
+    }
+
+    return node;
+}
+
+void deleteStudentWithBST() {
+    if (bstRoot == nullptr) {
+        cout << "Индекс BST не построен. Сначала выберите пункт 13.\n";
+        return;
+    }
+
+    char surname[50], name[50];
+    cout << "Введите фамилию студента для удаления: ";
+    cin.getline(surname, 50);
+    cout << "Введите имя студента для удаления: ";
+    cin.getline(name, 50);
+
+    char key[100];
+    makeKey(key, surname, name);
+
+    TreeNode* found = searchBSTIterative(bstRoot, key);
+
+    if (found == nullptr) {
+        cout << "Студент не найден.\n";
+        return;
+    }
+
+    int idx = found->recordIndex;
+
+    cout << "Выберите тип удаления:\n";
+    cout << "1. Пометить как удалённый (можно восстановить)\n";
+    cout << "2. Физическое удаление из дерева\n";
+    int choice = readIntInRange("Ваш выбор: ", 1, 2);
+
+    if (choice == 1) {
+        students[idx].deleted = true;
+        students[idx].status = 'X';
+        cout << "Студент помечен как удалённый.\n";
+    } else {
+        bstRoot = deleteNodeBST(bstRoot, key);
+        students[idx].deleted = true;
+        students[idx].status = 'X';
+        cout << "Студент удалён из массива и из индекса BST.\n";
+    }
+}
+
+// Редактирование с перестройкой индекса
+void editStudentWithBST() {
+    if (bstRoot == nullptr) {
+        cout << "Индекс BST не построен. Сначала выберите пункт 13.\n";
+        return;
+    }
+
+    char surname[50], name[50];
+    cout << "Введите фамилию студента для редактирования: ";
+    cin.getline(surname, 50);
+    cout << "Введите имя студента для редактирования: ";
+    cin.getline(name, 50);
+
+    char oldKey[100];
+    makeKey(oldKey, surname, name);
+
+    TreeNode* found = searchBSTIterative(bstRoot, oldKey);
+
+    if (found == nullptr) {
+        cout << "Студент не найден.\n";
+        return;
+    }
+
+    int idx = found->recordIndex;
+    Student& student = students[idx];
+
+    cout << "Редактируемый студент:\n";
+    printStudent(student, idx);
+
+    char oldSurname[50], oldName[50];
+    strcpy_s(oldSurname, 50, student.surname);
+    strcpy_s(oldName, 50, student.name);
+
+    cout << "Новое имя (Enter чтобы оставить): ";
+    char newName[50];
+    cin.getline(newName, 50);
+    if (strlen(newName) > 0) {
+        strcpy_s(student.name, 50, newName);
+    }
+
+    cout << "Новая фамилия (Enter чтобы оставить): ";
+    char newSurname[50];
+    cin.getline(newSurname, 50);
+    if (strlen(newSurname) > 0) {
+        strcpy_s(student.surname, 50, newSurname);
+    }
+
+    cout << "Новая группа (Enter чтобы оставить): ";
+    char newGroup[20];
+    cin.getline(newGroup, 20);
+    if (strlen(newGroup) > 0) {
+        strcpy_s(student.group, 20, newGroup);
+    }
+
+    cout << "Изменить год рождения? (1 - да, 0 - нет): ";
+    if (readInt("") == 1) {
+        student.birthYear = readIntInRange("Новый год рождения (1920-2010): ", 1920, 2010);
+    }
+
+    cout << "Изменить оценки? (1 - да, 0 - нет): ";
+    if (readInt("") == 1) {
+        for (int i = 0; i < MAX_MARKS; i++) {
+            student.marks[i] = readIntInRange("Оценка (1-10): ", 1, MAX_VALUE_MARK);
+        }
+        float sum = 0.0f;
+        for (int i = 0; i < MAX_MARKS; ++i) {
+            sum += student.marks[i];
+        }
+        student.gpa = sum / MAX_MARKS;
+    }
+
+    // Проверяем, изменился ли ключ
+    if (strcmp(oldSurname, student.surname) != 0 ||
+        strcmp(oldName, student.name) != 0) {
+
+        cout << "Ключ изменился. Перестраиваем индекс BST...\n";
+
+        bstRoot = deleteNodeBST(bstRoot, oldKey);
+
+        char newKey[100];
+        makeKey(newKey, student.surname, student.name);
+        bstRoot = insertNode(bstRoot, newKey, idx);
+
+        cout << "Индекс BST перестроен.\n";
+    }
+
+    cout << "Запись обновлена.\n";
 }
