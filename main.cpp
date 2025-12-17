@@ -35,6 +35,21 @@ struct TreeNode {
 
 TreeNode* bstRoot = nullptr;   
 
+
+// =====================================================
+// ЗАДАНИЕ 3: Структура узла линейного списка
+// =====================================================
+struct ListNode {
+    char key[100];         // Ключ (Фамилия + Имя)
+    float gpa;             // Второй ключ (GPA)
+    int  recordIndex;      // Индекс записи в массиве
+    ListNode* next;        // Указатель на следующий узел
+};
+
+// Головы списков
+ListNode* listHeadByName = nullptr;
+ListNode* listHeadByGPA = nullptr;
+
 Student students[MAX_STUDENTS];
 int studentsCount = 0;
 
@@ -154,6 +169,15 @@ void inputFromConsole() {
         cout << "17. Поиск итерационный - BST (п.7)\n";
         cout << "18. Удаление с BST (п.8)\n";
         cout << "19. Редактирование с BST (п.9)\n";
+        cout << "--- Задание 3 (Линейный список) ---\n";
+        cout << "20. Построить линейные списки\n";
+        cout << "21. Обход по ФИО (итеративный)\n";
+        cout << "22. Обход по ФИО (рекурсивный)\n";
+        cout << "23. Обход по GPA (итеративный)\n";
+        cout << "24. Обход по GPA (рекурсивный)\n";
+        cout << "25. Поиск по ФИО в списке\n";
+        cout << "26. Поиск по GPA в списке\n";
+        cout << "27. Удаление из списка\n";
         cout << "0.  Выход\n";
         cout << "====================================\n";
         cout << "Ваш выбор: ";
@@ -242,6 +266,32 @@ void inputFromConsole() {
             break;
         case 19:
             if (!isStudentExists()) break;
+
+        // === ЗАДАНИЕ 3: Линейный список ===
+        case 20:
+            buildListIndex();
+            break;
+        case 21:
+            traverseListByNameIterative();
+            break;
+        case 22:
+            traverseListByNameRecursive();
+            break;
+        case 23:
+            traverseListByGPAIterative();
+            break;
+        case 24:
+            traverseListByGPARecursive();
+            break;
+        case 25:
+            searchInListByName();
+            break;
+        case 26:
+            searchInListByGPA();
+            break;
+        case 27:
+            deleteStudentFromList();
+            break;
             editStudentWithBST();
             break;
         case 0:
@@ -1285,3 +1335,356 @@ void editStudentWithBST() {
 
     cout << "Запись обновлена.\n";
 }
+
+// =====================================================
+// ЗАДАНИЕ 3: Функции для линейного списка
+// =====================================================
+
+// Формирование ключа из фамилии и имени
+void makeKeyList(char* key, const char* surname, const char* name) {
+    strcpy_s(key, 100, surname);
+    strcat_s(key, 100, " ");
+    strcat_s(key, 100, name);
+}
+
+// Создание узла списка
+ListNode* createListNode(int index) {
+    ListNode* node = new ListNode;
+    makeKeyList(node->key, students[index].surname, students[index].name);
+    node->gpa = students[index].gpa;
+    node->recordIndex = index;
+    node->next = nullptr;
+    return node;
+}
+
+// Освобождение памяти списка
+void freeList(ListNode*& head) {
+    while (head != nullptr) {
+        ListNode* temp = head;
+        head = head->next;
+        delete temp;
+    }
+}
+
+// ИТЕРАТИВНАЯ вставка по ФИО (по возрастанию)
+ListNode* insertByNameIterative(ListNode* head, ListNode* newNode) {
+    if (head == nullptr || strcmp(newNode->key, head->key) < 0) {
+        newNode->next = head;
+        return newNode;
+    }
+    ListNode* current = head;
+    while (current->next != nullptr && strcmp(current->next->key, newNode->key) < 0) {
+        current = current->next;
+    }
+    newNode->next = current->next;
+    current->next = newNode;
+    return head;
+}
+
+// РЕКУРСИВНАЯ вставка по ФИО (по возрастанию)
+ListNode* insertByNameRecursive(ListNode* head, ListNode* newNode) {
+    if (head == nullptr || strcmp(newNode->key, head->key) < 0) {
+        newNode->next = head;
+        return newNode;
+    }
+    head->next = insertByNameRecursive(head->next, newNode);
+    return head;
+}
+
+// ИТЕРАТИВНАЯ вставка по GPA (по убыванию)
+ListNode* insertByGPAIterative(ListNode* head, ListNode* newNode) {
+    if (head == nullptr || newNode->gpa > head->gpa) {
+        newNode->next = head;
+        return newNode;
+    }
+    ListNode* current = head;
+    while (current->next != nullptr && current->next->gpa >= newNode->gpa) {
+        current = current->next;
+    }
+    newNode->next = current->next;
+    current->next = newNode;
+    return head;
+}
+
+// РЕКУРСИВНАЯ вставка по GPA (по убыванию)
+ListNode* insertByGPARecursive(ListNode* head, ListNode* newNode) {
+    if (head == nullptr || newNode->gpa > head->gpa) {
+        newNode->next = head;
+        return newNode;
+    }
+    head->next = insertByGPARecursive(head->next, newNode);
+    return head;
+}
+
+// Построение индексов (списков)
+void buildListIndex() {
+    freeList(listHeadByName);
+    freeList(listHeadByGPA);
+    for (int i = 0; i < studentsCount; ++i) {
+        if (!students[i].deleted) {
+            ListNode* nodeByName = createListNode(i);
+            listHeadByName = insertByNameIterative(listHeadByName, nodeByName);
+            ListNode* nodeByGPA = createListNode(i);
+            listHeadByGPA = insertByGPAIterative(listHeadByGPA, nodeByGPA);
+        }
+    }
+    cout << "Линейные списки построены:\n";
+    cout << "  - Список по ФИО (по возрастанию)\n";
+    cout << "  - Список по GPA (по убыванию)\n";
+}
+
+// ИТЕРАТИВНЫЙ обход по ФИО
+void traverseListByNameIterative() {
+    if (listHeadByName == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    cout << "\n=== Список по ФИО (итеративный обход) ===\n";
+    ListNode* current = listHeadByName;
+    int count = 0;
+    while (current != nullptr) {
+        int idx = current->recordIndex;
+        if (!students[idx].deleted) {
+            printStudent(students[idx], idx);
+            count++;
+        }
+        current = current->next;
+    }
+    cout << "\nВсего записей: " << count << "\n";
+}
+
+// Вспомогательная для рекурсивного обхода по ФИО
+void traverseListByNameRecursiveHelper(ListNode* node, int& count) {
+    if (node == nullptr) return;
+    int idx = node->recordIndex;
+    if (!students[idx].deleted) {
+        printStudent(students[idx], idx);
+        count++;
+    }
+    traverseListByNameRecursiveHelper(node->next, count);
+}
+
+// РЕКУРСИВНЫЙ обход по ФИО
+void traverseListByNameRecursive() {
+    if (listHeadByName == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    cout << "\n=== Список по ФИО (рекурсивный обход) ===\n";
+    int count = 0;
+    traverseListByNameRecursiveHelper(listHeadByName, count);
+    cout << "\nВсего записей: " << count << "\n";
+}
+
+// ИТЕРАТИВНЫЙ обход по GPA
+void traverseListByGPAIterative() {
+    if (listHeadByGPA == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    cout << "\n=== Список по GPA (итеративный обход) ===\n";
+    ListNode* current = listHeadByGPA;
+    int count = 0;
+    while (current != nullptr) {
+        int idx = current->recordIndex;
+        if (!students[idx].deleted) {
+            printStudent(students[idx], idx);
+            count++;
+        }
+        current = current->next;
+    }
+    cout << "\nВсего записей: " << count << "\n";
+}
+
+// Вспомогательная для рекурсивного обхода по GPA
+void traverseListByGPARecursiveHelper(ListNode* node, int& count) {
+    if (node == nullptr) return;
+    int idx = node->recordIndex;
+    if (!students[idx].deleted) {
+        printStudent(students[idx], idx);
+        count++;
+    }
+    traverseListByGPARecursiveHelper(node->next, count);
+}
+
+// РЕКУРСИВНЫЙ обход по GPA
+void traverseListByGPARecursive() {
+    if (listHeadByGPA == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    cout << "\n=== Список по GPA (рекурсивный обход) ===\n";
+    int count = 0;
+    traverseListByGPARecursiveHelper(listHeadByGPA, count);
+    cout << "\nВсего записей: " << count << "\n";
+}
+
+// ИТЕРАТИВНЫЙ поиск по ФИО
+ListNode* searchListByNameIterative(ListNode* head, const char* key) {
+    ListNode* current = head;
+    while (current != nullptr) {
+        int cmp = strcmp(key, current->key);
+        if (cmp == 0) return current;
+        else if (cmp < 0) return nullptr;
+        current = current->next;
+    }
+    return nullptr;
+}
+
+// РЕКУРСИВНЫЙ поиск по ФИО
+ListNode* searchListByNameRecursive(ListNode* head, const char* key) {
+    if (head == nullptr) return nullptr;
+    int cmp = strcmp(key, head->key);
+    if (cmp == 0) return head;
+    else if (cmp < 0) return nullptr;
+    return searchListByNameRecursive(head->next, key);
+}
+
+// Поиск по ФИО (интерфейс)
+void searchInListByName() {
+    if (listHeadByName == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    char surname[50], name[50];
+    cout << "Введите фамилию: ";
+    cin.getline(surname, 50);
+    cout << "Введите имя: ";
+    cin.getline(name, 50);
+    char key[100];
+    makeKeyList(key, surname, name);
+    cout << "\n1. Итеративный поиск\n2. Рекурсивный поиск\n";
+    int choice = readIntInRange("Выбор: ", 1, 2);
+    ListNode* result = nullptr;
+    if (choice == 1) {
+        result = searchListByNameIterative(listHeadByName, key);
+        cout << "\n=== Результат (итеративный поиск) ===\n";
+    } else {
+        result = searchListByNameRecursive(listHeadByName, key);
+        cout << "\n=== Результат (рекурсивный поиск) ===\n";
+    }
+    if (result == nullptr) {
+        cout << "Студент не найден.\n";
+    } else {
+        printStudent(students[result->recordIndex], result->recordIndex);
+    }
+}
+
+// Поиск по GPA (интерфейс)
+void searchInListByGPA() {
+    if (listHeadByGPA == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    cout << "Введите GPA для поиска: ";
+    char buf[20];
+    cin.getline(buf, 20);
+    float searchGPA = (float)atof(buf);
+    cout << "\n=== Результаты поиска по GPA = " << searchGPA << " ===\n";
+    ListNode* current = listHeadByGPA;
+    bool found = false;
+    while (current != nullptr) {
+        if (fabs(current->gpa - searchGPA) < 0.01f) {
+            int idx = current->recordIndex;
+            if (!students[idx].deleted) {
+                printStudent(students[idx], idx);
+                found = true;
+            }
+        }
+        current = current->next;
+    }
+    if (!found) {
+        cout << "Студенты с GPA = " << searchGPA << " не найдены.\n";
+    }
+}
+
+// ИТЕРАТИВНОЕ удаление по ФИО
+ListNode* deleteFromListByNameIterative(ListNode* head, const char* key) {
+    if (head == nullptr) return nullptr;
+    if (strcmp(head->key, key) == 0) {
+        ListNode* temp = head->next;
+        delete head;
+        return temp;
+    }
+    ListNode* current = head;
+    while (current->next != nullptr) {
+        if (strcmp(current->next->key, key) == 0) {
+            ListNode* toDelete = current->next;
+            current->next = toDelete->next;
+            delete toDelete;
+            return head;
+        }
+        current = current->next;
+    }
+    return head;
+}
+
+// РЕКУРСИВНОЕ удаление по ФИО
+ListNode* deleteFromListByNameRecursive(ListNode* head, const char* key) {
+    if (head == nullptr) return nullptr;
+    if (strcmp(head->key, key) == 0) {
+        ListNode* temp = head->next;
+        delete head;
+        return temp;
+    }
+    head->next = deleteFromListByNameRecursive(head->next, key);
+    return head;
+}
+
+// Удаление из списка по индексу (для GPA)
+ListNode* deleteFromListByIndex(ListNode* head, int recordIndex) {
+    if (head == nullptr) return nullptr;
+    if (head->recordIndex == recordIndex) {
+        ListNode* temp = head->next;
+        delete head;
+        return temp;
+    }
+    ListNode* current = head;
+    while (current->next != nullptr) {
+        if (current->next->recordIndex == recordIndex) {
+            ListNode* toDelete = current->next;
+            current->next = toDelete->next;
+            delete toDelete;
+            return head;
+        }
+        current = current->next;
+    }
+    return head;
+}
+
+// Удаление студента из списков (интерфейс)
+void deleteStudentFromList() {
+    if (listHeadByName == nullptr) {
+        cout << "Список не построен. Сначала выберите пункт 20.\n";
+        return;
+    }
+    char surname[50], name[50];
+    cout << "Введите фамилию студента для удаления: ";
+    cin.getline(surname, 50);
+    cout << "Введите имя студента для удаления: ";
+    cin.getline(name, 50);
+    char key[100];
+    makeKeyList(key, surname, name);
+    ListNode* found = searchListByNameIterative(listHeadByName, key);
+    if (found == nullptr) {
+        cout << "Студент не найден.\n";
+        return;
+    }
+    int idx = found->recordIndex;
+    cout << "Найден студент:\n";
+    printStudent(students[idx], idx);
+    cout << "\n1. Итеративное удаление\n2. Рекурсивное удаление\n";
+    int choice = readIntInRange("Выбор: ", 1, 2);
+    students[idx].deleted = true;
+    students[idx].status = 'X';
+    if (choice == 1) {
+        listHeadByName = deleteFromListByNameIterative(listHeadByName, key);
+        cout << "Удалено итеративно из списка по ФИО.\n";
+    } else {
+        listHeadByName = deleteFromListByNameRecursive(listHeadByName, key);
+        cout << "Удалено рекурсивно из списка по ФИО.\n";
+    }
+    listHeadByGPA = deleteFromListByIndex(listHeadByGPA, idx);
+    cout << "Удалено из списка по GPA.\n";
+}
+
